@@ -1,0 +1,502 @@
+datasource db {
+  provider = "mysql"
+  url      = env("DATABASE_URL")
+}
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+model User {
+  id                 String         @id @default(uuid())
+  name               String
+  email              String         @unique
+  passwordHash       String
+  phone              String?
+  role               String         @default("CUSTOMER") // ADMIN, MANAGER, STAFF, CUSTOMER
+  twoFactorEnabled   Boolean        @default(false)
+  twoFactorSecret    String?
+  addresses          UserAddress[]
+  orders             Order[]
+  sessions           Session[]
+  dataRequests       DataRequest[]
+  consentLogs        ConsentLog[]
+  createdAt          DateTime       @default(now())
+  updatedAt          DateTime       @updatedAt
+  deletedAt          DateTime?
+}
+
+model UserAddress {
+  id           String   @id @default(uuid())
+  userId       String
+  user         User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  label        String   @default("Home") // Home, Work, Other
+  fullName     String
+  phone        String
+  addressLine1 String
+  addressLine2 String?
+  landmark     String?
+  city         String
+  state        String
+  pincode      String
+  isDefault    Boolean  @default(false)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+}
+
+model Session {
+  id        String   @id @default(uuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  token     String   @unique
+  ipAddress String?
+  userAgent String?  @db.Text
+  expiresAt DateTime
+  createdAt DateTime @default(now())
+}
+
+model OtpCode {
+  id         String   @id @default(uuid())
+  identifier String   // phone or email
+  code       String
+  purpose    String   // LOGIN, DEMO_BOOKING, PASSWORD_RESET
+  expiresAt  DateTime
+  attempts   Int      @default(0)
+  verified   Boolean  @default(false)
+  createdAt  DateTime @default(now())
+}
+
+model Brand {
+  id          String   @id @default(uuid())
+  name        String   @unique
+  slug        String   @unique
+  logoUrl     String?
+  description String?  @db.Text
+  featured    Boolean  @default(true)
+  laptops     Laptop[]
+  createdAt   DateTime @default(now())
+}
+
+model Category {
+  id          String   @id @default(uuid())
+  name        String   @unique
+  slug        String   @unique
+  description String?  @db.Text
+  createdAt   DateTime @default(now())
+}
+
+model PriceBand {
+  id           String   @id @default(uuid())
+  label        String
+  slug         String   @unique
+  minPrice     Int
+  maxPrice     Int
+  displayOrder Int      @default(0)
+}
+
+model Laptop {
+  id                  String         @id @default(uuid())
+  slug                String         @unique
+  title               String
+  brandId             String
+  brand               Brand          @relation(fields: [brandId], references: [id])
+  brandName           String         // Redundant for fast indexing: Dell, HP, Lenovo, Apple
+  modelName           String
+  sku                 String         @unique
+  
+  // Pricing in INR Paise
+  mrpPaise            Int
+  sellingPricePaise   Int
+  costPricePaise      Int            @default(0)
+  discountPercent     Int            @default(0)
+
+  // Refurbishment details
+  grade               String         @default("A") // A_PLUS, A, B
+  conditionNotes      String?        @db.Text
+  warrantyMonths      Int            @default(6) // 3, 6, 12
+
+  // Detailed Specifications
+  processor           String
+  ramGb               Int
+  ramType             String         @default("DDR4")
+  storageGb           Int
+  storageType         String         @default("NVMe SSD")
+  displaySizeInches   Float
+  resolution          String         @default("1920x1080 FHD")
+  gpu                 String         @default("Integrated Graphics")
+  os                  String         @default("Windows 11 Pro")
+  batteryBackupHours  Float          @default(3.5)
+  batteryHealthPercent Int           @default(88)
+  weightKg            Float          @default(1.4)
+  touchScreen         Boolean        @default(false)
+  color               String         @default("Silver/Black")
+  ports               String         @default("USB-C, USB 3.0, HDMI, Audio Jack, SD Card")
+
+  // Inventory & Visibility
+  quantity            Int            @default(1)
+  inStock             Boolean        @default(true)
+  status              String         @default("AVAILABLE") // AVAILABLE, RESERVED, SOLD, HIDDEN
+  isFeatured          Boolean        @default(false)
+  isBestseller        Boolean        @default(false)
+  isExclusiveDeal     Boolean        @default(false)
+
+  // Content & SEO
+  shortDescription    String         @db.Text
+  fullDescription     String         @db.LongText
+  seoTitle            String?
+  seoDescription      String?        @db.Text
+  viewsCount          Int            @default(0)
+  ratingAverage       Float          @default(4.8)
+  reviewCount         Int            @default(0)
+
+  images              LaptopImage[]
+  units               LaptopUnit[]
+  reviews             Review[]
+  videoMeetings       VideoMeeting[]
+  
+  createdAt           DateTime       @default(now())
+  updatedAt           DateTime       @updatedAt
+}
+
+model LaptopImage {
+  id           String   @id @default(uuid())
+  laptopId     String
+  laptop       Laptop   @relation(fields: [laptopId], references: [id], onDelete: Cascade)
+  url          String   @db.Text
+  altText      String   @db.Text
+  isPrimary    Boolean  @default(false)
+  displayOrder Int      @default(0)
+}
+
+model LaptopUnit {
+  id           String    @id @default(uuid())
+  laptopId     String
+  laptop       Laptop    @relation(fields: [laptopId], references: [id], onDelete: Cascade)
+  serialNumber String    @unique
+  grade        String    @default("A")
+  status       String    @default("AVAILABLE") // AVAILABLE, RESERVED, SOLD, HIDDEN
+  costPrice    Int       @default(0)
+  soldAt       DateTime?
+  soldToUserId String?
+  createdAt    DateTime  @default(now())
+}
+
+model Order {
+  id                 String      @id @default(uuid())
+  orderNumber        String      @unique // e.g. NBS-2026-1001
+  userId             String?
+  user               User?       @relation(fields: [userId], references: [id])
+  guestEmail         String?
+  guestPhone         String?
+  
+  status             String      @default("PLACED") // PLACED, PACKED, SHIPPED, DELIVERED, CANCELLED, RETURNED
+  paymentMethod      String      @default("RAZORPAY") // RAZORPAY, COD
+  paymentStatus      String      @default("PENDING") // PENDING, PAID, FAILED, REFUNDED
+  
+  // Amounts in Paise
+  subtotalPaise      Int
+  discountPaise      Int         @default(0)
+  shippingPaise      Int         @default(0)
+  taxGstPaise        Int         @default(0)
+  totalPaise         Int
+  
+  couponCode         String?
+  gstin              String?
+  companyName        String?
+  
+  // Shipping details
+  shippingName       String
+  shippingPhone      String
+  shippingAddress    String      @db.Text
+  shippingCity       String
+  shippingState      String
+  shippingPincode    String
+  
+  // Tracking
+  trackingNumber     String?
+  trackingUrl        String?     @db.Text
+  courierName        String?
+  
+  cancellationReason String?     @db.Text
+  returnReason       String?     @db.Text
+  notes              String?     @db.Text
+  
+  items              OrderItem[]
+  payments           Payment[]
+  refunds            Refund[]
+  invoice            Invoice?
+  
+  createdAt          DateTime    @default(now())
+  updatedAt          DateTime    @updatedAt
+}
+
+model OrderItem {
+  id             String @id @default(uuid())
+  orderId        String
+  order          Order  @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  laptopId       String
+  laptopTitle    String
+  laptopSlug     String
+  serialNumber   String?
+  grade          String @default("A")
+  warrantyMonths Int    @default(6)
+  pricePaise     Int
+  mrpPaise       Int
+  quantity       Int    @default(1)
+}
+
+model Payment {
+  id                String   @id @default(uuid())
+  orderId           String
+  order             Order    @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  razorpayOrderId   String?
+  razorpayPaymentId String?
+  razorpaySignature String?  @db.Text
+  amountPaise       Int
+  currency          String   @default("INR")
+  status            String   @default("PENDING") // PENDING, SUCCESS, FAILED
+  method            String?
+  rawPayload        String?  @db.Text
+  createdAt         DateTime @default(now())
+}
+
+model Refund {
+  id          String   @id @default(uuid())
+  orderId     String
+  order       Order    @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  amountPaise Int
+  reason      String   @db.Text
+  status      String   @default("COMPLETED")
+  approvedBy  String
+  createdAt   DateTime @default(now())
+}
+
+model Invoice {
+  id               String   @id @default(uuid())
+  orderId          String   @unique
+  order            Order    @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  invoiceNumber    String   @unique // NBS-INV-2026-0001
+  invoiceDate      DateTime @default(now())
+  customerName     String
+  customerGstin    String?
+  totalAmountPaise Int
+  taxAmountPaise   Int
+  invoicePdfUrl    String?  @db.Text
+  createdAt        DateTime @default(now())
+}
+
+model Coupon {
+  id                 String    @id @default(uuid())
+  code               String    @unique
+  description        String    @db.Text
+  discountType       String    @default("FLAT") // FLAT, PERCENT
+  discountValue      Int       // e.g. 500 for flat 500 INR
+  minOrderValuePaise Int       @default(0)
+  maxDiscountPaise   Int?
+  isPrepaidOnly      Boolean   @default(false)
+  active             Boolean   @default(true)
+  usageLimit         Int?
+  timesUsed          Int       @default(0)
+  expiresAt          DateTime?
+  createdAt          DateTime  @default(now())
+}
+
+model SellRequest {
+  id                  String   @id @default(uuid())
+  brand               String
+  modelName           String
+  ageMonths           Int      @default(24)
+  conditionGrade      String   @default("Good") // Like New, Good, Fair, Needs Repair
+  processor           String?
+  ramGb               Int?
+  storageGb           Int?
+  hasOriginalCharger  Boolean  @default(true)
+  hasOriginalBox      Boolean  @default(false)
+  physicalDefects     String?  @db.Text
+  batteryBackup       String?
+  expectedPrice       Int?
+  customerName        String
+  customerPhone       String
+  customerEmail       String
+  pickupCity          String
+  pickupPincode       String
+  photos              String?  @db.Text  // JSON string array of URLs
+  notes               String?  @db.Text
+  status              String   @default("PENDING") // PENDING, UNDER_REVIEW, ESTIMATE_SENT, PICKUP_SCHEDULED, COMPLETED, REJECTED
+  estimatedValue      Int?
+  adminNotes          String?  @db.Text
+  createdAt           DateTime @default(now())
+  updatedAt           DateTime @updatedAt
+}
+
+model SupportTicket {
+  id                String   @id @default(uuid())
+  ticketNumber      String   @unique
+  customerName      String
+  customerEmail     String
+  customerPhone     String
+  orderNumber       String?
+  subject           String
+  category          String   // WARRANTY, RETURN_REPLACEMENT, TRANSIT_DAMAGE, GENERAL
+  message           String   @db.Text
+  unboxingVideoUrl  String?  @db.Text
+  status            String   @default("OPEN") // OPEN, IN_PROGRESS, RESOLVED, CLOSED
+  createdAt         DateTime @default(now())
+  updatedAt         DateTime @updatedAt
+}
+
+model ContactMessage {
+  id        String   @id @default(uuid())
+  name      String
+  email     String
+  phone     String
+  subject   String
+  message   String   @db.Text
+  status    String   @default("UNREAD") // UNREAD, REPLIED, ARCHIVED
+  createdAt DateTime @default(now())
+}
+
+model Review {
+  id            String   @id @default(uuid())
+  laptopId      String?
+  laptop        Laptop?  @relation(fields: [laptopId], references: [id], onDelete: SetNull)
+  authorName    String
+  authorCity    String   @default("New Delhi")
+  rating        Int      @default(5)
+  title         String
+  content       String   @db.Text
+  verifiedBuyer Boolean  @default(true)
+  status        String   @default("APPROVED") // PENDING, APPROVED, REJECTED
+  createdAt     DateTime @default(now())
+}
+
+model Blog {
+  id                 String    @id @default(uuid())
+  title              String
+  slug               String    @unique
+  excerpt            String    @db.Text
+  content            String    @db.LongText
+  coverImage         String    @db.Text
+  author             String    @default("Neoatom Tech Editorial Team")
+  readingTimeMinutes Int       @default(4)
+  tags               String    @default("Refurbished Laptops, Buying Guide, Tech Tips")
+  published          Boolean   @default(true)
+  publishedAt        DateTime  @default(now())
+  seoTitle           String?
+  seoDescription     String?   @db.Text
+  createdAt          DateTime  @default(now())
+  updatedAt          DateTime  @updatedAt
+}
+
+model Faq {
+  id           String   @id @default(uuid())
+  question     String
+  answer       String   @db.Text
+  category     String   // Order & Delivery, Returns & Refund, Payment & Pricing, Warranty, Support & Services, Sell To Us, Video Demo
+  displayOrder Int      @default(0)
+  active       Boolean  @default(true)
+  createdAt    DateTime @default(now())
+}
+
+model ComparisonRow {
+  id           String @id @default(uuid())
+  featureName  String
+  neoatomValue String @db.Text
+  othersValue  String @db.Text
+  category     String @default("Quality & Service")
+  displayOrder Int    @default(0)
+}
+
+model ServiceArea {
+  id            String   @id @default(uuid())
+  city          String
+  state         String
+  pincodes      String   @db.Text // Comma separated or prefix
+  estimatedDays String   @default("2-4 business days")
+  active        Boolean  @default(true)
+}
+
+model SiteCounter {
+  id           String @id @default(uuid())
+  key          String @unique
+  label        String
+  value        String
+  prefix       String @default("")
+  suffix       String @default("")
+  displayOrder Int    @default(0)
+}
+
+model SiteSetting {
+  id          String   @id @default(uuid())
+  key         String   @unique
+  value       String   @db.Text
+  description String?
+  updatedAt   DateTime @updatedAt
+}
+
+model VideoSlot {
+  id                  String   @id @default(uuid())
+  dayOfWeek           Int      // 1 (Mon) - 7 (Sun)
+  startTime           String   // e.g. "10:30"
+  endTime             String   // e.g. "18:00"
+  slotDurationMinutes Int      @default(20)
+  maxBookings         Int      @default(1)
+  active              Boolean  @default(true)
+}
+
+model VideoMeeting {
+  id               String   @id @default(uuid())
+  meetingToken     String   @unique
+  customerName     String
+  customerPhone    String
+  customerEmail    String
+  laptopId         String?
+  laptop           Laptop?  @relation(fields: [laptopId], references: [id], onDelete: SetNull)
+  scheduledAt      DateTime
+  endAt            DateTime
+  status           String   @default("SCHEDULED") // SCHEDULED, LIVE, COMPLETED, CANCELLED, NO_SHOW
+  internalNotes    String?  @db.Text
+  hostStaffId      String?
+  customerNotes    String?  @db.Text
+  userConsentGiven Boolean  @default(true)
+  feedbackRating   Int?
+  feedbackComment  String?  @db.Text
+  createdAt        DateTime @default(now())
+}
+
+model ConsentLog {
+  id            String   @id @default(uuid())
+  userId        String?
+  user          User?    @relation(fields: [userId], references: [id], onDelete: SetNull)
+  ipAddress     String?
+  userAgent     String?  @db.Text
+  consentType   String   // TERMS_PRIVACY, MARKETING, WHATSAPP, VIDEO_CALL, COOKIES_ANALYTICS
+  granted       Boolean  @default(true)
+  policyVersion String   @default("2026.1")
+  createdAt     DateTime @default(now())
+}
+
+model DataRequest {
+  id            String    @id @default(uuid())
+  userId        String
+  user          User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  requestType   String    // DOWNLOAD_DATA, RECTIFICATION, DELETION
+  status        String    @default("PENDING") // PENDING, PROCESSING, COMPLETED, REJECTED
+  details       String?   @db.Text
+  responseNotes String?   @db.Text
+  requestedAt   DateTime  @default(now())
+  completedAt   DateTime?
+}
+
+model AuditLog {
+  id        String   @id @default(uuid())
+  userId    String?
+  userName  String?
+  role      String?
+  action    String
+  entity    String
+  entityId  String?
+  details   String?  @db.Text
+  ipAddress String?
+  createdAt DateTime @default(now())
+}

@@ -1,0 +1,3 @@
+@echo off
+echo Starting MySQL 8.0 Server for Biztech Solutions on port 3306...
+"D:\mysql-server\mysql-8.0.39-winx64\bin\mysqld.exe" --defaults-file="D:\mysql-server\mysql-8.0.39-winx64\my.ini" --console

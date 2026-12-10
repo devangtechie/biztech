@@ -26,7 +26,16 @@ yarn-debug.log*
 yarn-error.log*
 
 # local env files
+.env
 .env*.local
+
+# local database binaries
+prisma/*.db
+prisma/*.db-journal
+
+# temporary scratch files
+/scratch/
+scratch_*
 
 # vercel
 .vercel

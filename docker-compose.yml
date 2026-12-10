@@ -1,0 +1,49 @@
+version: "3.8"
+
+services:
+  app:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: neoatom_biztech_app
+    restart: unless-stopped
+    ports:
+      - "3000:3000"
+    environment:
+      - NODE_ENV=production
+      - DATABASE_URL=postgresql://neoatom_user:neoatom_secure_pass@db:5432/neoatom_biztech?schema=public
+      - NEXT_PUBLIC_APP_URL=https://neoatom.in
+      - JWT_SECRET=neoatom-super-secret-jwt-key-min-32-chars-long-2026-production
+      - DATA_ENCRYPTION_KEY=0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef
+      - RAZORPAY_KEY_ID=${RAZORPAY_KEY_ID:-rzp_test_samplekey123}
+      - RAZORPAY_KEY_SECRET=${RAZORPAY_KEY_SECRET:-sampleRazorpaySecret456}
+    depends_on:
+      db:
+        condition: service_healthy
+    networks:
+      - neoatom_internal
+
+  db:
+    image: postgres:16-alpine
+    container_name: neoatom_postgres_db
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: neoatom_user
+      POSTGRES_PASSWORD: neoatom_secure_pass
+      POSTGRES_DB: neoatom_biztech
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    networks:
+      - neoatom_internal
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U neoatom_user -d neoatom_biztech"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+networks:
+  neoatom_internal:
+    driver: bridge
+
+volumes:
+  postgres_data:
