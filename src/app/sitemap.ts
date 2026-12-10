@@ -1,18 +1,29 @@
 import { MetadataRoute } from "next";
 import { prisma } from "@/lib/prisma";
 
+export const dynamic = "force-dynamic";
+
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const baseUrl = process.env.NEXT_PUBLIC_APP_URL || "https://biztechsolutions.in";
 
-  const [laptops, brands, priceBands, blogs] = await Promise.all([
-    prisma.laptop.findMany({
-      where: { status: "AVAILABLE" },
-      select: { slug: true, updatedAt: true },
-    }),
-    prisma.brand.findMany({ select: { slug: true } }),
-    prisma.priceBand.findMany({ select: { slug: true } }),
-    prisma.blog.findMany({ select: { slug: true, updatedAt: true } }),
-  ]);
+  let laptops: Array<{ slug: string; updatedAt: Date }> = [];
+  let brands: Array<{ slug: string }> = [];
+  let priceBands: Array<{ slug: string }> = [];
+  let blogs: Array<{ slug: string; updatedAt: Date }> = [];
+
+  try {
+    [laptops, brands, priceBands, blogs] = await Promise.all([
+      prisma.laptop.findMany({
+        where: { status: "AVAILABLE" },
+        select: { slug: true, updatedAt: true },
+      }),
+      prisma.brand.findMany({ select: { slug: true } }),
+      prisma.priceBand.findMany({ select: { slug: true } }),
+      prisma.blog.findMany({ select: { slug: true, updatedAt: true } }),
+    ]);
+  } catch {
+    // Fallback to static routes if database is not connected during build
+  }
 
   const staticRoutes = [
     { route: "", priority: 1.0, freq: "daily" as const },
