@@ -7,11 +7,11 @@
 ## 1. Executive Summary & Business Scope
 
 - **Legal Entity:** Neoatom Biztech Solutions Private Limited
-- **Headquarters & Inspection Desk:** B24, Deepali Building, Nehru Place, New Delhi, Delhi 110019, India
-- **Geographic Coordinates:** `28.5485246, 77.2530104`
-- **Phone / WhatsApp:** `+91 89208 29542`
-- **Email:** `support@neoatom.in` | `sales@neoatom.in`
-- **Business Scope (STRICT CONSTRAINT):** Retail only (**B2C single-unit sales** to individual consumers, students, and software engineers). **NO B2B, NO bulk wholesale, and NO corporate reseller transactions.**
+- **Headquarters & Inspection Desk:** 
+- **Geographic Coordinates:** ``
+- **Phone / WhatsApp:** `
+- **Email:** 
+- **Business Scope (STRICT CONSTRAINT):** **
 
 ---
 
