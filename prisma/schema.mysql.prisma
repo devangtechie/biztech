@@ -156,6 +156,11 @@ model Laptop {
   
   createdAt           DateTime       @default(now())
   updatedAt           DateTime       @updatedAt
+
+  @@index([brandId])
+  @@index([status])
+  @@index([sellingPricePaise])
+  @@index([isFeatured, isExclusiveDeal])
 }
 
 model LaptopImage {
@@ -166,6 +171,8 @@ model LaptopImage {
   altText      String   @db.Text
   isPrimary    Boolean  @default(false)
   displayOrder Int      @default(0)
+
+  @@index([laptopId])
 }
 
 model LaptopUnit {
@@ -228,6 +235,10 @@ model Order {
   
   createdAt          DateTime    @default(now())
   updatedAt          DateTime    @updatedAt
+
+  @@index([userId])
+  @@index([status])
+  @@index([createdAt])
 }
 
 model OrderItem {
@@ -368,6 +379,9 @@ model Review {
   verifiedBuyer Boolean  @default(true)
   status        String   @default("APPROVED") // PENDING, APPROVED, REJECTED
   createdAt     DateTime @default(now())
+
+  @@index([laptopId])
+  @@index([status])
 }
 
 model Blog {

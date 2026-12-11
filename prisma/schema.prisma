@@ -1,10 +1,11 @@
 datasource db {
-  provider = "mysql"
-  url      = env("DATABASE_URL")
+  provider = "sqlite"
+  url      = "file:./dev.db"
 }
 
 generator client {
-  provider = "prisma-client-js"
+  provider      = "prisma-client-js"
+  binaryTargets = ["native", "rhel-openssl-3.0.x"]
 }
 
 model User {
@@ -50,7 +51,7 @@ model Session {
   user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
   token     String   @unique
   ipAddress String?
-  userAgent String?  @db.Text
+  userAgent String?
   expiresAt DateTime
   createdAt DateTime @default(now())
 }
@@ -71,7 +72,7 @@ model Brand {
   name        String   @unique
   slug        String   @unique
   logoUrl     String?
-  description String?  @db.Text
+  description String?
   featured    Boolean  @default(true)
   laptops     Laptop[]
   createdAt   DateTime @default(now())
@@ -81,7 +82,7 @@ model Category {
   id          String   @id @default(uuid())
   name        String   @unique
   slug        String   @unique
-  description String?  @db.Text
+  description String?
   createdAt   DateTime @default(now())
 }
 
@@ -112,7 +113,7 @@ model Laptop {
 
   // Refurbishment details
   grade               String         @default("A") // A_PLUS, A, B
-  conditionNotes      String?        @db.Text
+  conditionNotes      String?
   warrantyMonths      Int            @default(6) // 3, 6, 12
 
   // Detailed Specifications
@@ -141,10 +142,10 @@ model Laptop {
   isExclusiveDeal     Boolean        @default(false)
 
   // Content & SEO
-  shortDescription    String         @db.Text
-  fullDescription     String         @db.LongText
+  shortDescription    String
+  fullDescription     String
   seoTitle            String?
-  seoDescription      String?        @db.Text
+  seoDescription      String?
   viewsCount          Int            @default(0)
   ratingAverage       Float          @default(4.8)
   reviewCount         Int            @default(0)
@@ -167,8 +168,8 @@ model LaptopImage {
   id           String   @id @default(uuid())
   laptopId     String
   laptop       Laptop   @relation(fields: [laptopId], references: [id], onDelete: Cascade)
-  url          String   @db.Text
-  altText      String   @db.Text
+  url          String
+  altText      String
   isPrimary    Boolean  @default(false)
   displayOrder Int      @default(0)
 
@@ -214,19 +215,19 @@ model Order {
   // Shipping details
   shippingName       String
   shippingPhone      String
-  shippingAddress    String      @db.Text
+  shippingAddress    String
   shippingCity       String
   shippingState      String
   shippingPincode    String
   
   // Tracking
   trackingNumber     String?
-  trackingUrl        String?     @db.Text
+  trackingUrl        String?
   courierName        String?
   
-  cancellationReason String?     @db.Text
-  returnReason       String?     @db.Text
-  notes              String?     @db.Text
+  cancellationReason String?
+  returnReason       String?
+  notes              String?
   
   items              OrderItem[]
   payments           Payment[]
@@ -262,12 +263,12 @@ model Payment {
   order             Order    @relation(fields: [orderId], references: [id], onDelete: Cascade)
   razorpayOrderId   String?
   razorpayPaymentId String?
-  razorpaySignature String?  @db.Text
+  razorpaySignature String?
   amountPaise       Int
   currency          String   @default("INR")
   status            String   @default("PENDING") // PENDING, SUCCESS, FAILED
   method            String?
-  rawPayload        String?  @db.Text
+  rawPayload        String?
   createdAt         DateTime @default(now())
 }
 
@@ -276,7 +277,7 @@ model Refund {
   orderId     String
   order       Order    @relation(fields: [orderId], references: [id], onDelete: Cascade)
   amountPaise Int
-  reason      String   @db.Text
+  reason      String
   status      String   @default("COMPLETED")
   approvedBy  String
   createdAt   DateTime @default(now())
@@ -292,14 +293,14 @@ model Invoice {
   customerGstin    String?
   totalAmountPaise Int
   taxAmountPaise   Int
-  invoicePdfUrl    String?  @db.Text
+  invoicePdfUrl    String?
   createdAt        DateTime @default(now())
 }
 
 model Coupon {
   id                 String    @id @default(uuid())
   code               String    @unique
-  description        String    @db.Text
+  description        String
   discountType       String    @default("FLAT") // FLAT, PERCENT
   discountValue      Int       // e.g. 500 for flat 500 INR
   minOrderValuePaise Int       @default(0)
@@ -323,7 +324,7 @@ model SellRequest {
   storageGb           Int?
   hasOriginalCharger  Boolean  @default(true)
   hasOriginalBox      Boolean  @default(false)
-  physicalDefects     String?  @db.Text
+  physicalDefects     String?
   batteryBackup       String?
   expectedPrice       Int?
   customerName        String
@@ -331,11 +332,11 @@ model SellRequest {
   customerEmail       String
   pickupCity          String
   pickupPincode       String
-  photos              String?  @db.Text  // JSON string array of URLs
-  notes               String?  @db.Text
+  photos              String?  // JSON string array of URLs
+  notes               String?
   status              String   @default("PENDING") // PENDING, UNDER_REVIEW, ESTIMATE_SENT, PICKUP_SCHEDULED, COMPLETED, REJECTED
   estimatedValue      Int?
-  adminNotes          String?  @db.Text
+  adminNotes          String?
   createdAt           DateTime @default(now())
   updatedAt           DateTime @updatedAt
 }
@@ -349,8 +350,8 @@ model SupportTicket {
   orderNumber       String?
   subject           String
   category          String   // WARRANTY, RETURN_REPLACEMENT, TRANSIT_DAMAGE, GENERAL
-  message           String   @db.Text
-  unboxingVideoUrl  String?  @db.Text
+  message           String
+  unboxingVideoUrl  String?
   status            String   @default("OPEN") // OPEN, IN_PROGRESS, RESOLVED, CLOSED
   createdAt         DateTime @default(now())
   updatedAt         DateTime @updatedAt
@@ -362,7 +363,7 @@ model ContactMessage {
   email     String
   phone     String
   subject   String
-  message   String   @db.Text
+  message   String
   status    String   @default("UNREAD") // UNREAD, REPLIED, ARCHIVED
   createdAt DateTime @default(now())
 }
@@ -375,7 +376,7 @@ model Review {
   authorCity    String   @default("New Delhi")
   rating        Int      @default(5)
   title         String
-  content       String   @db.Text
+  content       String
   verifiedBuyer Boolean  @default(true)
   status        String   @default("APPROVED") // PENDING, APPROVED, REJECTED
   createdAt     DateTime @default(now())
@@ -388,16 +389,16 @@ model Blog {
   id                 String    @id @default(uuid())
   title              String
   slug               String    @unique
-  excerpt            String    @db.Text
-  content            String    @db.LongText
-  coverImage         String    @db.Text
+  excerpt            String
+  content            String
+  coverImage         String
   author             String    @default("Neoatom Tech Editorial Team")
   readingTimeMinutes Int       @default(4)
   tags               String    @default("Refurbished Laptops, Buying Guide, Tech Tips")
   published          Boolean   @default(true)
   publishedAt        DateTime  @default(now())
   seoTitle           String?
-  seoDescription     String?   @db.Text
+  seoDescription     String?
   createdAt          DateTime  @default(now())
   updatedAt          DateTime  @updatedAt
 }
@@ -405,7 +406,7 @@ model Blog {
 model Faq {
   id           String   @id @default(uuid())
   question     String
-  answer       String   @db.Text
+  answer       String
   category     String   // Order & Delivery, Returns & Refund, Payment & Pricing, Warranty, Support & Services, Sell To Us, Video Demo
   displayOrder Int      @default(0)
   active       Boolean  @default(true)
@@ -415,8 +416,8 @@ model Faq {
 model ComparisonRow {
   id           String @id @default(uuid())
   featureName  String
-  neoatomValue String @db.Text
-  othersValue  String @db.Text
+  neoatomValue String
+  othersValue  String
   category     String @default("Quality & Service")
   displayOrder Int    @default(0)
 }
@@ -425,7 +426,7 @@ model ServiceArea {
   id            String   @id @default(uuid())
   city          String
   state         String
-  pincodes      String   @db.Text // Comma separated or prefix
+  pincodes      String // Comma separated or prefix
   estimatedDays String   @default("2-4 business days")
   active        Boolean  @default(true)
 }
@@ -443,7 +444,7 @@ model SiteCounter {
 model SiteSetting {
   id          String   @id @default(uuid())
   key         String   @unique
-  value       String   @db.Text
+  value       String
   description String?
   updatedAt   DateTime @updatedAt
 }
@@ -469,12 +470,12 @@ model VideoMeeting {
   scheduledAt      DateTime
   endAt            DateTime
   status           String   @default("SCHEDULED") // SCHEDULED, LIVE, COMPLETED, CANCELLED, NO_SHOW
-  internalNotes    String?  @db.Text
+  internalNotes    String?
   hostStaffId      String?
-  customerNotes    String?  @db.Text
+  customerNotes    String?
   userConsentGiven Boolean  @default(true)
   feedbackRating   Int?
-  feedbackComment  String?  @db.Text
+  feedbackComment  String?
   createdAt        DateTime @default(now())
 }
 
@@ -483,7 +484,7 @@ model ConsentLog {
   userId        String?
   user          User?    @relation(fields: [userId], references: [id], onDelete: SetNull)
   ipAddress     String?
-  userAgent     String?  @db.Text
+  userAgent     String?
   consentType   String   // TERMS_PRIVACY, MARKETING, WHATSAPP, VIDEO_CALL, COOKIES_ANALYTICS
   granted       Boolean  @default(true)
   policyVersion String   @default("2026.1")
@@ -496,8 +497,8 @@ model DataRequest {
   user          User      @relation(fields: [userId], references: [id], onDelete: Cascade)
   requestType   String    // DOWNLOAD_DATA, RECTIFICATION, DELETION
   status        String    @default("PENDING") // PENDING, PROCESSING, COMPLETED, REJECTED
-  details       String?   @db.Text
-  responseNotes String?   @db.Text
+  details       String?
+  responseNotes String?
   requestedAt   DateTime  @default(now())
   completedAt   DateTime?
 }
@@ -510,7 +511,7 @@ model AuditLog {
   action    String
   entity    String
   entityId  String?
-  details   String?  @db.Text
+  details   String?
   ipAddress String?
   createdAt DateTime @default(now())
 }

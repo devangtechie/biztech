@@ -29,9 +29,10 @@ yarn-error.log*
 .env
 .env*.local
 
-# local database binaries
-prisma/*.db
+# local database journal/wal temporary files (keep prisma/dev.db for preview deploys)
 prisma/*.db-journal
+prisma/*.db-wal
+prisma/*.db-shm
 
 # temporary scratch files
 /scratch/
